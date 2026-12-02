@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CVlocal — Éditeur de CV ATS gratuit & hors-ligne</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1b4965;
+      --accent: #2563eb;
+      --success: #0f766e;
+      --danger: #b91c1c;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* TOP BAR */
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #1e293b;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+    .brand-badge {
+      font-size: 11px;
+      background: #1e293b;
+      color: #93c5fd;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    header select, header input[type="text"] {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      min-height: 34px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 34px;
+      transition: opacity 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #115e59; }
+    .btn-ai { background: #7c3aed; color: #fff; }
+    .btn-ai:hover { background: #6d28d9; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; min-height: 28px; }
+
+    #status {
+      margin-left: auto;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #cbd5e1;
+      max-width: 360px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #status.ok { background: #064e3b; color: #a7f3d0; }
+    #status.err { background: #7f1d1d; color: #fecaca; }
+    #status.warn { background: #78350f; color: #fde68a; }
+
+    /* MAIN WORKSPACE */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+    .editor-pane {
+      overflow-y: auto;
+      padding: 14px;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .preview-pane {
+      background: #334155;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .preview-bar {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+    .page-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .page-badge.one { background: #065f46; color: #a7f3d0; }
+    .page-badge.multi { background: #92400e; color: #fde68a; }
+    .preview-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .preview-page-img {
+      width: 100%;
+      max-width: 720px;
+      background: #fff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      border-radius: 4px;
+      display: block;
+    }
+
+    /* CARDS & FORMS */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .card-header h2 {
+      font-size: 13.5px;
+      margin: 0;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .block-title-input {
+      flex: 1;
+      min-width: 160px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 4px 8px;
+      background: #f8fafc;
+    }
+    .block-title-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+    .type-pill {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 600;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field input[type="password"],
+    .field textarea,
+    .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #fff;
+    }
+    .field textarea {
+      resize: vertical;
+      min-height: 62px;
+      line-height: 1.4;
+    }
+    .color-input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .color-input-row input[type="color"] {
+      width: 38px;
+      height: 36px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      background: #fff;
+      flex-shrink: 0;
+    }
+
+    .photo-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .photo-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--primary);
+      background: #e2e8f0;
+    }
+
+    .sub-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .sub-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .bullet-row {
+      display: grid;
+      grid-template-columns: 180px 1fr auto;
+      gap: 6px;
+      align-items: start;
+      margin-bottom: 6px;
+    }
+    .bullet-row input, .bullet-row textarea {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 13px;
+      background: #fff;
+      width: 100%;
+    }
+    .bullet-row textarea {
+      min-height: 44px;
+      resize: vertical;
+    }
+    .kv-row {
+      display: grid;
+      grid-template-columns: 200px 1fr auto;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .kv-row input {
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .list-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .list-row input {
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .row-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+
+    .add-block-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      max-width: 660px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .modal-header h3 { margin: 0; font-size: 16px; color: var(--primary); }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>CVlocal</span>
+      <span class="brand-badge">ATS · 100% Local</span>
+    </div>
+
+    <div class="toolbar-group">
+      <select id="cvSelect" title="CV sauvegardés"></select>
+      <button class="btn btn-secondary btn-sm" onclick="loadSelectedCV()">Charger</button>
+      <button class="btn btn-secondary btn-sm" onclick="newBlankCV()">Nouveau vierge</button>
+    </div>
+
+    <div class="toolbar-group">
+      <input type="text" id="outputName" placeholder="Nom du fichier (ex: Mon_CV)" style="width: 185px;" />
+      <button class="btn btn-primary" onclick="compilePreview(false)">Aperçu</button>
+      <button class="btn btn-secondary" onclick="saveCV()">Sauvegarder</button>
+      <button class="btn btn-success" onclick="compilePreview(true)">Exporter PDF</button>
+    </div>
+
+    <div class="toolbar-group">
+      <button class="btn btn-secondary" onclick="openImportModal()">Importer ancien CV</button>
+      <button class="btn btn-ai" onclick="openAIModal()">Générer avec IA</button>
+    </div>
+
+    <div id="status">Prêt — CV vierge chargé</div>
+  </header>
+
+  <div class="workspace">
+    <div class="editor-pane" id="editorPane"></div>
+
+    <div class="preview-pane" id="previewPane">
+      <div class="preview-bar">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span>Aperçu du rendu</span>
+          <span id="pageBadge" class="page-badge one">1 page A4</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <a id="downloadPdfLink" class="btn btn-success btn-sm" href="/preview/pdf?download=1" download="CV.pdf" style="text-decoration:none;">Télécharger PDF</a>
+          <button class="btn btn-secondary btn-sm" onclick="downloadJson()">Télécharger JSON</button>
+        </div>
+      </div>
+      <div class="preview-scroll" id="previewScroll">
+        <div style="color:#cbd5e1; font-size:13px; text-align:center; margin-top:40px;">
+          Cliquez sur <strong>Aperçu</strong> pour visualiser votre CV.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL IMPORTER ANCIEN CV -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Importer un ancien CV</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('importModal')">✕</button>
+      </div>
+      <p class="hint">
+        Importez un ancien CV au format <strong>PDF, DOCX, TXT ou JSON</strong> pour pré-remplir automatiquement vos informations.<br />
+        Si vous avez configuré une clé API IA dans <em>Générer avec IA</em>, l'extraction sera encore plus précise. Sinon, l'extraction locale hors-ligne s'applique automatiquement.
+      </p>
+      <div class="field">
+        <label>Choisir un fichier CV (.pdf, .docx, .txt, .json)</label>
+        <input type="file" id="importCvFile" accept=".pdf,.docx,.txt,.md,.json" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button class="btn btn-outline" onclick="closeModal('importModal')">Annuler</button>
+        <button class="btn btn-primary" id="btnImportRun" onclick="runImportCV()">Extraire et charger</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ASSISTANT IA -->
+  <div class="modal-backdrop" id="aiModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Générer / Adapter un CV avec l'IA</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('aiModal')">✕</button>
+      </div>
+      <p class="hint">
+        Entrez votre clé API (<strong>GPT, Grok, Gemini ou Claude</strong>) et collez une offre d'emploi. L'IA adaptera les informations déjà présentes dans votre CV (ou créera une structure prête à compléter) au format <code>cv.json</code>.<br />
+        <em>Confidentialité : votre clé est stockée uniquement dans votre navigateur (<code>localStorage</code>) et n'est jamais enregistrée dans le dépôt.</em>
+      </p>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Fournisseur IA</label>
+          <select id="aiProvider" onchange="onProviderChange()">
+            <option value="openai">OpenAI (GPT)</option>
+            <option value="xai">xAI (Grok)</option>
+            <option value="google">Google (Gemini)</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Modèle</label>
+          <input type="text" id="aiModel" placeholder="ex: gpt-4o-mini" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Clé API</label>
+        <div style="display:flex; gap:6px;">
+          <input type="password" id="aiApiKey" placeholder="sk-... / xai-... / AIza... / sk-ant-..." />
+          <button class="btn btn-danger btn-sm" type="button" onclick="clearSavedApiKey()">Effacer</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Langue du CV généré</label>
+          <select id="aiLang">
+            <option value="fr">Français (France)</option>
+            <option value="en">English (International)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Nom du fichier de sortie</label>
+          <input type="text" id="aiOutName" placeholder="ex: CV_Entreprise_Poste" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Consignes optionnelles</label>
+        <input type="text" id="aiInstructions" placeholder="Ex: Mettre l'accent sur la BI, retirer une expérience précise..." />
+      </div>
+
+      <div class="field">
+        <label>Offre d'emploi (collez le texte complet)</label>
+        <textarea id="aiJobOffer" rows="6" placeholder="Collez ici l'annonce complète..."></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button class="btn btn-outline" onclick="closeModal('aiModal')">Annuler</button>
+        <button class="btn btn-ai" id="btnAiRun" onclick="runAIGenerate()">Générer le CV adapté</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_MODELS = {
+      openai: "gpt-4o-mini",
+      xai: "grok-3-mini",
+      google: "gemini-2.5-flash",
+      anthropic: "claude-sonnet-4-20250514"
+    };
+
+    const TYPE_LABELS = {
+      entries: "Entrées (Expériences / Formation)",
+      key_values: "Catégories (Compétences)",
+      list: "Liste à puces",
+      text: "Texte libre"
+    };
+
+    let cvData = null;
+    let currentFile = "";
+
+    function setStatus(msg, type = "") {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      el.className = type;
+    }
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function openImportModal() { openModal("importModal"); }
+    function openAIModal() {
+      loadAIConfig();
+      document.getElementById("aiLang").value = cvData?.lang || "fr";
+      openModal("aiModal");
+    }
+
+    function onProviderChange() {
+      const prov = document.getElementById("aiProvider").value;
+      document.getElementById("aiModel").value = DEFAULT_MODELS[prov] || "";
+      const savedKeys = JSON.parse(localStorage.getItem("cvlocal_api_keys") || "{}");
+      document.getElementById("aiApiKey").value = savedKeys[prov] || "";
+    }
+
+    function loadAIConfig() {
+      const prov = localStorage.getItem("cvlocal_provider") || "openai";
+      document.getElementById("aiProvider").value = prov;
+      const savedModels = JSON.parse(localStorage.getItem("cvlocal_models") || "{}");
+      document.getElementById("aiModel").value = savedModels[prov] || DEFAULT_MODELS[prov];
+      const savedKeys = JSON.parse(localStorage.getItem("cvlocal_api_keys") || "{}");
+      document.getElementById("aiApiKey").value = savedKeys[prov] || "";
+    }
+
+    function saveAIConfig() {
+      const prov = document.getElementById("aiProvider").value;
+      const model = document.getElementById("aiModel").value.trim();
+      const key = document.getElementById("aiApiKey").value.trim();
+      localStorage.setItem("cvlocal_provider", prov);
+      const savedModels = JSON.parse(localStorage.getItem("cvlocal_models") || "{}");
+      if (model) savedModels[prov] = model;
+      localStorage.setItem("cvlocal_models", JSON.stringify(savedModels));
+      const savedKeys = JSON.parse(localStorage.getItem("cvlocal_api_keys") || "{}");
+      if (key) savedKeys[prov] = key;
+      localStorage.setItem("cvlocal_api_keys", JSON.stringify(savedKeys));
+    }
+
+    function clearSavedApiKey() {
+      const prov = document.getElementById("aiProvider").value;
+      const savedKeys = JSON.parse(localStorage.getItem("cvlocal_api_keys") || "{}");
+      delete savedKeys[prov];
+      localStorage.setItem("cvlocal_api_keys", JSON.stringify(savedKeys));
+      document.getElementById("aiApiKey").value = "";
+      setStatus("Clé API effacée du navigateur", "ok");
+    }
+
+    async function fetchCVList() {
+      const res = await fetch("/api/cvs");
+      const json = await res.json();
+      const sel = document.getElementById("cvSelect");
+      sel.innerHTML = '<option value="">-- CV sauvegardés --</option>';
+      for (const f of json.files) {
+        const opt = document.createElement("option");
+        opt.value = f;
+        opt.textContent = f;
+        if (f === currentFile) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    async function newBlankCV() {
+      const res = await fetch("/api/blank");
+      const json = await res.json();
+      cvData = json.data;
+      currentFile = "";
+      document.getElementById("outputName").value = "Mon_CV";
+      document.getElementById("cvSelect").value = "";
+      renderEditor();
+      await compilePreview(false);
+      setStatus("Nouveau CV vierge prêt", "ok");
+    }
+
+    async function loadSelectedCV() {
+      const sel = document.getElementById("cvSelect");
+      if (!sel.value) return;
+      currentFile = sel.value;
+      setStatus("Chargement...");
+      const res = await fetch(`/api/cv?name=${encodeURIComponent(currentFile)}`);
+      const json = await res.json();
+      if (json.error) {
+        setStatus(json.error, "err");
+        return;
+      }
+      cvData = json.data;
+      document.getElementById("outputName").value = currentFile.replace(/\.json$/i, "");
+      renderEditor();
+      await compilePreview(false);
+    }
+
+    function renderEditor() {
+      if (!cvData) return;
+      const pane = document.getElementById("editorPane");
+      const hdr = cvData.header;
+      const contactStr = (hdr.contact || []).join(" | ");
+      const metaStr = (hdr.meta || []).join(" | ");
+
+      pane.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <h2>Apparence & Mise en page</h2>
+          </div>
+          <div class="grid-4">
+            <div class="field">
+              <label>Langue</label>
+              <select onchange="cvData.lang = this.value">
+                <option value="fr" ${cvData.lang === "fr" ? "selected" : ""}>Français (FR)</option>
+                <option value="en" ${cvData.lang === "en" ? "selected" : ""}>English (EN)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Taille police (pt)</label>
+              <input type="number" step="0.1" min="7.5" max="11.5" value="${cvData.font_size ?? 9.0}" onchange="cvData.font_size = parseFloat(this.value) || 9.0" />
+            </div>
+            <div class="field">
+              <label>Marge verticale (cm)</label>
+              <input type="number" step="0.05" min="0.5" max="2.0" value="${cvData.margin_v ?? 0.95}" onchange="cvData.margin_v = parseFloat(this.value) || 0.95" />
+            </div>
+            <div class="field">
+              <label>Marge latérale (cm)</label>
+              <input type="number" step="0.05" min="0.6" max="2.5" value="${cvData.margin_h ?? 1.25}" onchange="cvData.margin_h = parseFloat(this.value) || 1.25" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label>Couleur principale (titres)</label>
+              <div class="color-input-row">
+                <input type="color" value="${esc(cvData.accent_color || '#1b4965')}" oninput="syncColor('accent_color', this.value)" />
+                <input type="text" id="hex_accent_color" value="${esc(cvData.accent_color || '#1b4965')}" onchange="syncColor('accent_color', this.value)" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Couleur d'atténuation des textes</label>
+              <div class="color-input-row">
+                <input type="color" value="${esc(cvData.muted_color || '#4b5563')}" oninput="syncColor('muted_color', this.value)" />
+                <input type="text" id="hex_muted_color" value="${esc(cvData.muted_color || '#4b5563')}" onchange="syncColor('muted_color', this.value)" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Couleur du texte principal</label>
+              <div class="color-input-row">
+                <input type="color" value="${esc(cvData.text_color || '#1f2937')}" oninput="syncColor('text_color', this.value)" />
+                <input type="text" id="hex_text_color" value="${esc(cvData.text_color || '#1f2937')}" onchange="syncColor('text_color', this.value)" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EN-TÊTE FIXE (non supprimable / non renommable) -->
+        <div class="card">
+          <div class="card-header">
+            <h2>En-tête (fixe)</h2>
+            <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+              <input type="checkbox" ${hdr.show_photo ? "checked" : ""} onchange="cvData.header.show_photo = this.checked" />
+              Afficher la photo
+            </label>
+          </div>
+
+          <div class="photo-box">
+            ${hdr.photo ? `<img src="${esc(hdr.photo)}" class="photo-thumb" alt="Photo CV" />` : `<div class="photo-thumb" style="display:flex;align-items:center;justify-content:center;font-size:11px;color:#64748b;">Photo</div>`}
+            <div style="flex:1; min-width:180px;">
+              <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:4px;">Uploader votre photo (JPG, PNG, WEBP)</label>
+              <input type="file" id="photoFileInput" accept="image/png,image/jpeg,image/webp" onchange="uploadPhoto(this)" style="font-size:12.5px;" />
+            </div>
+            ${hdr.photo ? `<button class="btn btn-danger btn-sm" onclick="removePhoto()">Retirer</button>` : ""}
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Prénom & Nom</label>
+              <input type="text" placeholder="Ex: Camille Martin" value="${esc(hdr.name)}" oninput="cvData.header.name = this.value" />
+            </div>
+            <div class="field">
+              <label>Titre du poste ciblé</label>
+              <input type="text" placeholder="Ex: Chef de Projet Digital" value="${esc(hdr.title)}" oninput="cvData.header.title = this.value" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Coordonnées (séparées par | )</label>
+            <input type="text" placeholder="email@exemple.fr | 06 00 00 00 00 | Paris | linkedin.com/in/..." value="${esc(contactStr)}" oninput="cvData.header.contact = this.value.split('|').map(s => s.trim()).filter(Boolean)" />
+          </div>
+          <div class="field">
+            <label>Informations complémentaires (séparées par | )</label>
+            <input type="text" placeholder="Disponible immédiatement | Permis B | Anglais courant" value="${esc(metaStr)}" oninput="cvData.header.meta = this.value.split('|').map(s => s.trim()).filter(Boolean)" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>Accroche / Profil (optionnel)</label>
+            <textarea rows="3" placeholder="Présentez votre profil en 2 à 4 lignes..." oninput="cvData.header.summary = this.value">${esc(hdr.summary)}</textarea>
+          </div>
+        </div>
+
+        <!-- BLOCS DYNAMIQUES -->
+        <div id="blocksContainer"></div>
+
+        <div class="card">
+          <div class="card-header"><h2>Ajouter un nouveau bloc</h2></div>
+          <div class="add-block-bar">
+            <input type="text" id="newBlockTitle" placeholder="Titre du bloc (ex: PROJETS, BÉNÉVOLAT...)" style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:13.5px;" />
+            <select id="newBlockType" style="padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:13.5px;">
+              <option value="entries">Entrées détaillées (Expériences, Formation, Projets)</option>
+              <option value="key_values">Catégories : valeurs (Compétences, Outils)</option>
+              <option value="list">Liste à puces (Certifications, Langues, Intérêts)</option>
+              <option value="text">Texte libre</option>
+            </select>
+            <button class="btn btn-primary" onclick="addBlock()">+ Ajouter le bloc</button>
+          </div>
+        </div>
+      `;
+
+      renderBlocks();
+    }
+
+    function syncColor(prop, val) {
+      cvData[prop] = val;
+      const txt = document.getElementById("hex_" + prop);
+      if (txt && txt.value !== val) txt.value = val;
+    }
+
+    function renderBlocks() {
+      const container = document.getElementById("blocksContainer");
+      container.innerHTML = (cvData.blocks || []).map((blk, bi) => {
+        let bodyHtml = "";
+
+        if (blk.type === "text") {
+          bodyHtml = `
+            <div class="field" style="margin-bottom:0">
+              <textarea rows="3" placeholder="Contenu du bloc..." oninput="cvData.blocks[${bi}].content = this.value">${esc(blk.content || "")}</textarea>
+            </div>
+          `;
+        } else if (blk.type === "list") {
+          const items = blk.items || [];
+          bodyHtml = `
+            ${items.map((item, ii) => `
+              <div class="list-row">
+                <input type="text" placeholder="Élément..." value="${esc(item)}" oninput="cvData.blocks[${bi}].items[${ii}] = this.value" />
+                <div class="row-actions">
+                  <button class="btn btn-outline btn-sm" onclick="moveItem(cvData.blocks[${bi}].items, ${ii}, -1, renderBlocks)">↑</button>
+                  <button class="btn btn-outline btn-sm" onclick="moveItem(cvData.blocks[${bi}].items, ${ii}, 1, renderBlocks)">↓</button>
+                  <button class="btn btn-danger btn-sm" onclick="removeItem(cvData.blocks[${bi}].items, ${ii}, renderBlocks)">✕</button>
+                </div>
+              </div>
+            `).join("")}
+            <button class="btn btn-outline btn-sm" onclick="addListItem(${bi})">+ Ajouter une ligne</button>
+          `;
+        } else if (blk.type === "key_values") {
+          const items = blk.items || [];
+          bodyHtml = `
+            ${items.map((kv, ki) => `
+              <div class="kv-row">
+                <input type="text" placeholder="Catégorie" value="${esc(kv.label)}" oninput="cvData.blocks[${bi}].items[${ki}].label = this.value" />
+                <input type="text" placeholder="Compétences / détails..." value="${esc(kv.value)}" oninput="cvData.blocks[${bi}].items[${ki}].value = this.value" />
+                <div class="row-actions">
+                  <button class="btn btn-outline btn-sm" onclick="moveItem(cvData.blocks[${bi}].items, ${ki}, -1, renderBlocks)">↑</button>
+                  <button class="btn btn-outline btn-sm" onclick="moveItem(cvData.blocks[${bi}].items, ${ki}, 1, renderBlocks)">↓</button>
+                  <button class="btn btn-danger btn-sm" onclick="removeItem(cvData.blocks[${bi}].items, ${ki}, renderBlocks)">✕</button>
+                </div>
+              </div>
+            `).join("")}
+            <button class="btn btn-outline btn-sm" onclick="addKVItem(${bi})">+ Ajouter une catégorie</button>
+          `;
+        } else {
+          const items = blk.items || [];
+          bodyHtml = `
+            ${items.map((ent, ei) => `
+              <div class="sub-card">
+                <div class="sub-card-top">
+                  <strong>Entrée #${ei + 1}</strong>
+                  <div class="row-actions">
+                    <button class="btn btn-outline btn-sm" onclick="moveItem(cvData.blocks[${bi}].items, ${ei}, -1, renderBlocks)">↑</button>
+                    <button class="btn btn-outline btn-sm" onclick="moveItem(cvData.blocks[${bi}].items, ${ei}, 1, renderBlocks)">↓</button>
+                    <button class="btn btn-danger btn-sm" onclick="removeItem(cvData.blocks[${bi}].items, ${ei}, renderBlocks)">Supprimer</button>
+                  </div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label>Intitulé (Poste / Diplôme)</label><input type="text" value="${esc(ent.title)}" oninput="cvData.blocks[${bi}].items[${ei}].title = this.value" /></div>
+                  <div class="field"><label>Organisation (Entreprise / École)</label><input type="text" value="${esc(ent.subtitle)}" oninput="cvData.blocks[${bi}].items[${ei}].subtitle = this.value" /></div>
+                  <div class="field"><label>Lieu</label><input type="text" value="${esc(ent.location)}" oninput="cvData.blocks[${bi}].items[${ei}].location = this.value" /></div>
+                  <div class="field"><label>Contrat / Mention (optionnel)</label><input type="text" value="${esc(ent.tag)}" oninput="cvData.blocks[${bi}].items[${ei}].tag = this.value" /></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label>Dates</label><input type="text" placeholder="Ex: 2023 – 2025" value="${esc(ent.dates)}" oninput="cvData.blocks[${bi}].items[${ei}].dates = this.value" /></div>
+                  <div class="field"><label>Contexte / Détails (optionnel)</label><input type="text" value="${esc(ent.context)}" oninput="cvData.blocks[${bi}].items[${ei}].context = this.value" /></div>
+                </div>
+                <div class="field" style="margin-bottom:0">
+                  <label>Points clés / Missions <button class="btn btn-outline btn-sm" style="margin-left:6px" onclick="addBullet(${bi}, ${ei})">+ Puce</button></label>
+                  ${(ent.bullets || []).map((b, li) => `
+                    <div class="bullet-row">
+                      <input type="text" placeholder="Mot-clé (optionnel)" value="${esc(b.lead)}" oninput="cvData.blocks[${bi}].items[${ei}].bullets[${li}].lead = this.value" />
+                      <textarea placeholder="Description de la mission ou réalisation..." oninput="cvData.blocks[${bi}].items[${ei}].bullets[${li}].text = this.value">${esc(b.text)}</textarea>
+                      <button class="btn btn-danger btn-sm" onclick="removeBullet(${bi}, ${ei}, ${li})">✕</button>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            `).join("")}
+            <button class="btn btn-outline btn-sm" onclick="addEntry(${bi})">+ Ajouter une entrée</button>
+          `;
+        }
+
+        return `
+          <div class="card">
+            <div class="card-header">
+              <input class="block-title-input" type="text" value="${esc(blk.title)}" title="Renommer le bloc" oninput="cvData.blocks[${bi}].title = this.value" />
+              <span class="type-pill">${TYPE_LABELS[blk.type] || blk.type}</span>
+              <div class="row-actions">
+                <button class="btn btn-outline btn-sm" title="Monter le bloc" onclick="moveItem(cvData.blocks, ${bi}, -1, renderBlocks)">↑</button>
+                <button class="btn btn-outline btn-sm" title="Descendre le bloc" onclick="moveItem(cvData.blocks, ${bi}, 1, renderBlocks)">↓</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteBlock(${bi})">Supprimer bloc</button>
+              </div>
+            </div>
+            ${bodyHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function moveItem(arr, idx, dir, rerender) {
+      const t = idx + dir;
+      if (t < 0 || t >= arr.length) return;
+      [arr[idx], arr[t]] = [arr[t], arr[idx]];
+      rerender();
+    }
+    function removeItem(arr, idx, rerender) {
+      arr.splice(idx, 1);
+      rerender();
+    }
+
+    function addBlock() {
+      const titleEl = document.getElementById("newBlockTitle");
+      const typeEl = document.getElementById("newBlockType");
+      const title = titleEl.value.trim() || "NOUVEAU BLOC";
+      const type = typeEl.value;
+      const blk = { id: "blk_" + Date.now(), title, type };
+      if (type === "text") blk.content = "";
+      else if (type === "entries") blk.items = [{ title: "", subtitle: "", location: "", tag: "", dates: "", context: "", bullets: [] }];
+      else if (type === "key_values") blk.items = [{ label: "", value: "" }];
+      else blk.items = [""];
+      cvData.blocks.push(blk);
+      titleEl.value = "";
+      renderBlocks();
+    }
+
+    function deleteBlock(bi) {
+      if (!confirm(`Supprimer le bloc « ${cvData.blocks[bi].title} » ?`)) return;
+      cvData.blocks.splice(bi, 1);
+      renderBlocks();
+    }
+
+    function addEntry(bi) {
+      cvData.blocks[bi].items.unshift({ title: "", subtitle: "", location: "", tag: "", dates: "", context: "", bullets: [{ lead: "", text: "" }] });
+      renderBlocks();
+    }
+    function addBullet(bi, ei) {
+      cvData.blocks[bi].items[ei].bullets.push({ lead: "", text: "" });
+      renderBlocks();
+    }
+    function removeBullet(bi, ei, li) {
+      cvData.blocks[bi].items[ei].bullets.splice(li, 1);
+      renderBlocks();
+    }
+    function addKVItem(bi) {
+      cvData.blocks[bi].items.push({ label: "", value: "" });
+      renderBlocks();
+    }
+    function addListItem(bi) {
+      cvData.blocks[bi].items.push("");
+      renderBlocks();
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          const idx = res.indexOf(",");
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadPhoto(input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      setStatus("Upload de la photo...");
+      try {
+        const b64 = await readFileAsBase64(file);
+        const res = await fetch("/api/upload-photo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, content_base64: b64 })
+        });
+        const json = await res.json();
+        if (!json.ok) {
+          setStatus(json.error || "Erreur photo", "err");
+          return;
+        }
+        cvData.header.photo = json.photo_path;
+        cvData.header.show_photo = true;
+        renderEditor();
+        await compilePreview(false);
+        setStatus("Photo ajoutée", "ok");
+      } catch (e) {
+        setStatus("Erreur upload photo : " + e, "err");
+      }
+    }
+
+    async function removePhoto() {
+      cvData.header.photo = "";
+      cvData.header.show_photo = false;
+      renderEditor();
+      await compilePreview(false);
+    }
+
+    async function saveCV() {
+      if (!cvData) return;
+      const outName = document.getElementById("outputName").value.trim() || "Mon_CV";
+      setStatus("Sauvegarde...");
+      const res = await fetch("/api/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: outName, data: cvData })
+      });
+      const json = await res.json();
+      if (!json.ok) {
+        setStatus(json.error || "Erreur sauvegarde", "err");
+        return;
+      }
+      currentFile = json.name;
+      await fetchCVList();
+      setStatus(`Sauvegardé : data/cvs/${json.name}`, "ok");
+    }
+
+    async function compilePreview(doExport) {
+      if (!cvData) return;
+      const outName = document.getElementById("outputName").value.trim() || "Mon_CV";
+      setStatus(doExport ? "Export PDF..." : "Compilation Typst...");
+      const res = await fetch("/api/compile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: outName,
+          output_name: outName,
+          save: doExport,
+          export: doExport,
+          data: cvData
+        })
+      });
+      const json = await res.json();
+      if (!json.ok) {
+        setStatus("Erreur Typst : " + (json.error || "inconnue"), "err");
+        return;
+      }
+
+      const scroll = document.getElementById("previewScroll");
+      scroll.innerHTML = (json.pages || []).map((url, idx) =>
+        `<img src="${url}" class="preview-page-img" alt="Page ${idx + 1}" />`
+      ).join("");
+
+      const badge = document.getElementById("pageBadge");
+      const count = json.page_count || 1;
+      badge.textContent = count === 1 ? "1 page A4" : `${count} pages A4 (réduisez la taille si besoin)`;
+      badge.className = "page-badge " + (count === 1 ? "one" : "multi");
+
+      const dl = document.getElementById("downloadPdfLink");
+      dl.href = `/preview/pdf?download=1&name=${encodeURIComponent(outName)}&t=${Date.now()}`;
+      dl.download = outName + ".pdf";
+
+      if (doExport) {
+        await fetchCVList();
+        setStatus(`Exporté : data/output/${outName}.pdf`, "ok");
+      } else {
+        setStatus("Aperçu à jour", "ok");
+      }
+    }
+
+    function downloadJson() {
+      if (!cvData) return;
+      const outName = document.getElementById("outputName").value.trim() || "cv";
+      const blob = new Blob([JSON.stringify(cvData, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = outName + ".json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    async function runImportCV() {
+      const input = document.getElementById("importCvFile");
+      const file = input.files?.[0];
+      if (!file) {
+        alert("Veuillez sélectionner un fichier CV.");
+        return;
+      }
+      const btn = document.getElementById("btnImportRun");
+      btn.disabled = true;
+      btn.textContent = "Extraction...";
+      try {
+        const b64 = await readFileAsBase64(file);
+        const prov = localStorage.getItem("cvlocal_provider") || "openai";
+        const savedKeys = JSON.parse(localStorage.getItem("cvlocal_api_keys") || "{}");
+        const savedModels = JSON.parse(localStorage.getItem("cvlocal_models") || "{}");
+        const aiCfg = savedKeys[prov] ? { provider: prov, api_key: savedKeys[prov], model: savedModels[prov] || DEFAULT_MODELS[prov] } : null;
+
+        const res = await fetch("/api/import-cv", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, content_base64: b64, ai: aiCfg })
+        });
+        const json = await res.json();
+        if (!json.ok) {
+          setStatus(json.error || "Erreur import", "err");
+          alert(json.error || "Erreur import");
+          return;
+        }
+        cvData = json.data;
+        renderEditor();
+        await compilePreview(false);
+        closeModal("importModal");
+        if (json.warning) setStatus(json.warning, "warn");
+        else setStatus(`CV importé (${json.mode === "ai" ? "structuré par IA" : "extraction locale"})`, "ok");
+      } catch (e) {
+        setStatus("Erreur import : " + e, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Extraire et charger";
+      }
+    }
+
+    async function runAIGenerate() {
+      const provider = document.getElementById("aiProvider").value;
+      const model = document.getElementById("aiModel").value.trim();
+      const api_key = document.getElementById("aiApiKey").value.trim();
+      const lang = document.getElementById("aiLang").value;
+      const instructions = document.getElementById("aiInstructions").value.trim();
+      const job_offer = document.getElementById("aiJobOffer").value.trim();
+      const outName = document.getElementById("aiOutName").value.trim();
+
+      if (!api_key) {
+        alert("Veuillez entrer votre clé API.");
+        return;
+      }
+      if (!job_offer) {
+        alert("Veuillez coller une offre d'emploi.");
+        return;
+      }
+
+      saveAIConfig();
+      const btn = document.getElementById("btnAiRun");
+      btn.disabled = true;
+      btn.textContent = "Génération en cours...";
+      setStatus("Génération du CV via IA...");
+
+      try {
+        const res = await fetch("/api/ai-generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            provider,
+            model,
+            api_key,
+            lang,
+            instructions,
+            job_offer,
+            source_cv: cvData
+          })
+        });
+        const json = await res.json();
+        if (!json.ok) {
+          setStatus(json.error || "Erreur IA", "err");
+          alert(json.error || "Erreur IA");
+          return;
+        }
+        cvData = json.data;
+        if (outName) document.getElementById("outputName").value = outName;
+        renderEditor();
+        await compilePreview(false);
+        closeModal("aiModal");
+        setStatus("CV adapté généré par l'IA !", "ok");
+      } catch (e) {
+        setStatus("Erreur IA : " + e, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Générer le CV adapté";
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        compilePreview(false);
+      }
+    });
+
+    (async () => {
+      await fetchCVList();
+      await newBlankCV();
+    })();
+  </script>
+</body>
+</html>

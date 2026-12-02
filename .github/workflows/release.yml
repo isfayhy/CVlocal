@@ -1,0 +1,51 @@
+name: Build & Release CVlocal
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download Typst Windows binary
+        shell: pwsh
+        run: |
+          $url = "https://github.com/typst/typst/releases/latest/download/typst-x86_64-pc-windows-msvc.zip"
+          Invoke-WebRequest -Uri $url -OutFile typst.zip
+          Expand-Archive typst.zip -DestinationPath typst_tmp -Force
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          $exe = Get-ChildItem -Path typst_tmp -Filter "typst.exe" -Recurse | Select-Object -First 1
+          Copy-Item $exe.FullName "bin\typst.exe" -Force
+
+      - name: Install dependencies & PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build CVlocal.exe
+        run: |
+          pyinstaller --onefile --noconfirm --clean --name CVlocal `
+            --add-data "templates;templates" `
+            --add-data "static;static" `
+            --add-data "bin\typst.exe;bin" `
+            app.py
+
+      - name: Publish Release Asset
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/CVlocal.exe
